@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="SyncSQL">
+
+    <select id="queryWtgNParams" resultType="hashmap">
+        select t1.bay_alias wtg_alias,
+               t1.bay_name  wtg_name,
+               t2.fac_alias,
+               t2.fac_name,
+               t4.wtg_model_name,
+               t4.wtg_manufacturer
+        from bay_info t1
+               left join fac_info t2 on SUBSTRING_INDEX(t1.bay_alias, '.', 1) = t2.fac_alias and t2.fac_type = 3
+               left join wtg_para t3 on t1.bay_id = t3.bay_id
+               left join wtg_model_para t4 on t3.wtg_model_id = t4.wtg_model_id
+        where bay_type = 3
+    </select>
+
+    <select id="qryFacInfo" resultType="hashmap">
+        select t1.fac_alias, t1.fac_name, t1.fac_type, t2.tzoffset tz_offset
+        from fac_info t1 LEFT JOIN timezone_info t2 ON t1.timezone_name = t2.tzname
+        where t1.fac_type != 4
+        order by t1.fac_alias
+    </select>
+
+    <select id="qryBayInfo" resultType="hashmap" parameterType="hashmap">
+        select bay_alias, bay_name, bay_type, SUBSTRING_INDEX(bay_alias,'.',1) fac_alias from bay_info where
+        <foreach collection="stationAliasList" item="item" separator="or">
+            bay_alias like concat(#{item.fac_alias}, '.%')
+        </foreach>
+    </select>
+
+    <select id="qryYcDefine" resultType="hashmap" parameterType="hashmap">
+        select yc_name, yc_alias from yc_define WHERE
+        <foreach collection="stationAliasList" item="item" separator="or">
+            yc_alias like concat(#{item.fac_alias}, '.%')
+        </foreach>
+        order by yc_id limit #{startNum},2000
+    </select>
+
+    <select id="qryYxDefine" resultType="hashmap" parameterType="hashmap">
+        select yx_name, yx_alias from yx_define WHERE
+        <foreach collection="stationAliasList" item="item" separator="or">
+            yx_alias like concat(#{item.fac_alias}, '.%')
+        </foreach>
+        order by yx_id limit #{startNum},2000
+    </select>
+
+    <select id="qryDdDefine" resultType="hashmap" parameterType="hashmap">
+        select kwh_name, kwh_alias from dd_define WHERE
+        <foreach collection="stationAliasList" item="item" separator="or">
+            kwh_alias like concat(#{item.fac_alias}, '.%')
+        </foreach>
+        order by kwh_id limit #{startNum},2000
+    </select>
+</mapper>

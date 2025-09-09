@@ -1,0 +1,10 @@
+# 需要抽取scada数据db配置,数据源的key不能相同(JSJK_WIND、XJJK_WIND)
+#dbList:
+#    JSJK_WIND:
+#      username: envision
+#      password: envision
+#      ip: 172.16.71.73
+#    XJJK_WIND:
+#      username: envision
+#      password: envision
+#      ip: 172.16.71.74

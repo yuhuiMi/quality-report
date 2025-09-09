@@ -1,0 +1,167 @@
+{
+    "app": "guanghe",
+    "pageConfig": {
+        "rootId": "home",
+        "exposePageIds": [
+            "home",
+            "data_quality_analysis"
+        ],
+        "home": {
+            "timerInterval": 3600000,
+            "colors": [
+                {
+                    "color": "rgb(47,245,161)",
+                    "range": [
+                        85,
+                        100
+                    ]
+                },
+                {
+                    "color": "rgb(255,192,87)",
+                    "range": [
+                        75,
+                        85
+                    ]
+                },
+                {
+                    "color": "#ff4d4f",
+                    "range": [
+                        0,
+                        75
+                    ]
+                }
+            ]
+        }
+    },
+    "map": {
+        "options": {
+            "HNQY": {
+                "zoom": 1.1
+            },
+            "XJJK": {
+                "zoom": 1
+            },
+            "HLJA": {
+                "zoom": 1
+            },
+            "LNJK": {
+                "zoom": 1
+            },
+            "HBJK": {
+                "zoom": 1
+            },
+            "SXFD": {
+                "zoom": 1
+            },
+            "SXJK": {
+                "zoom": 1
+            },
+            "SCJK": {
+                "zoom": 1
+            },
+            "AHFC": {
+                "zoom": 1
+            },
+            "JSJK": {
+                "zoom": 1
+            },
+            "DNJK": {
+                "zoom": 1
+            },
+            "JXFC": {
+                "zoom": 1
+            },
+            "HCJK": {
+                "zoom": 1
+            },
+            "GZJK": {
+                "zoom": 1
+            },
+            "XNJK": {
+                "zoom": 1
+            },
+            "HNFC": {
+                "zoom": 1
+            },
+            "FJJK": {
+                "zoom": 1
+            }
+        },
+        "geo": {
+            "AHFC": [
+                "AnHui"
+            ],
+            "DNJK": [
+                "ZheJiang"
+            ],
+            "GXJK": [
+                "GuangXi"
+            ],
+            "GZJK": [
+                "GuiZhou"
+            ],
+            "HAJK": [
+                "HeNan"
+            ],
+            "HBJK": [
+                "HeBei"
+            ],
+            "HLJA": [
+                "HeiLongJiang"
+            ],
+            "HZHB": [
+                "HuBei"
+            ],
+            "HCJK": [
+                "HuNan"
+            ],
+            "HNFC": [
+                "GuangDong"
+            ],
+            "JLJK": [
+                "JiLin"
+            ],
+            "JSJK": [
+                "JiangSu"
+            ],
+            "XJJK": [
+                "XinJiang"
+            ],
+            "LNJK": [
+                "LiaoNing"
+            ],
+            "NMJK": [
+                "NeiMengGu"
+            ],
+            "QHJK": [
+                "QingHai"
+            ],
+            "SDJK": [
+                "ShanDong"
+            ],
+            "SXFD": [
+                "ShanXi"
+            ],
+            "SXJK": [
+                "ShannXi"
+            ],
+            "XNJK": [
+                "YunNan"
+            ],
+            "JXFC": [
+                "JiangXi"
+            ],
+            "SCJK": [
+                "SiChuan"
+            ],
+            "FJJK": [
+                "FuJian",
+                "TaiWan"
+            ],
+            "XBJK": [
+                "GanSu",
+                "NingXia"
+            ]
+        }
+    }
+}

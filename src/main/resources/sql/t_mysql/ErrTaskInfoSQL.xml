@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="ErrTaskInfoSQL">
+    <select id="SysErrByFD" parameterType="hashmap" resultType="hashmap">
+        select DATE_FORMAT(OCCUR_TIME_START,'%H:%M') s, DATE_FORMAT(OCCUR_TIME_END,'%H:%M') e
+        from ERR_TASK_INFO
+        where OCCUR_TIME_START <![CDATA[ >= ]]> #{dateTime, jdbcType=DATE}
+        and OCCUR_TIME_END <![CDATA[ <= ]]> date(#{dateTime, jdbcType=DATE}, '+1 day')
+        and DEVICE_ALIAS = #{facAlias}
+        and SYSTEM_ERR = 1
+        order by s
+    </select>
+
+    <select id="DevErrByWD" parameterType="hashmap" resultType="hashmap">
+        select DATE_FORMAT(OCCUR_TIME_START,'%H:%M') s, DATE_FORMAT(OCCUR_TIME_END,'%H:%M') e
+        from ERR_TASK_INFO
+        where OCCUR_TIME_START <![CDATA[ >= ]]> #{dateTime, jdbcType=DATE}
+        and OCCUR_TIME_END <![CDATA[ <= ]]> date(#{dateTime, jdbcType=DATE}, '+1 day')
+        and DEVICE_ALIAS = #{wtgAlias}
+        and DEVICE_ERR = 1
+        order by s
+    </select>
+
+    <select id="KwhErrByWD" parameterType="hashmap" resultType="hashmap">
+        select DATE_FORMAT(OCCUR_TIME_START,'%H:%M') s, DATE_FORMAT(OCCUR_TIME_END,'%H:%M') e
+        from ERR_TASK_INFO
+        where OCCUR_TIME_START <![CDATA[ >= ]]> #{dateTime, jdbcType=DATE}
+        and OCCUR_TIME_END <![CDATA[ <= ]]> date(#{dateTime, jdbcType=DATE}, '+1 day')
+        and DEVICE_ALIAS = #{wtgAlias}
+        and KWH2_ERR = 1
+        order by s
+    </select>
+
+    <select id="AppErrByWD" parameterType="hashmap" resultType="hashmap">
+        select DATE_FORMAT(OCCUR_TIME_START,'%H:%M') s, DATE_FORMAT(OCCUR_TIME_END,'%H:%M') e
+        from ERR_TASK_INFO
+        where OCCUR_TIME_START <![CDATA[ >= ]]> #{dateTime, jdbcType=DATE}
+        and OCCUR_TIME_END <![CDATA[ <= ]]> date(#{dateTime, jdbcType=DATE}, '+1 day')
+        and DEVICE_ALIAS = #{wtgAlias}
+        and APPPRODUCTION_ERR = 1
+        order by s
+    </select>
+
+    <select id="StateErrByWD" parameterType="hashmap" resultType="hashmap">
+        select DATE_FORMAT(OCCUR_TIME_START,'%H:%M') s, DATE_FORMAT(OCCUR_TIME_END,'%H:%M') e
+        from ERR_TASK_INFO
+        where OCCUR_TIME_START <![CDATA[ >= ]]> #{dateTime, jdbcType=DATE}
+        and OCCUR_TIME_END <![CDATA[ <= ]]> date(#{dateTime, jdbcType=DATE}, '+1 day')
+        and DEVICE_ALIAS = #{wtgAlias}
+        and STATE_ERR = 1
+        order by s
+    </select>
+</mapper>

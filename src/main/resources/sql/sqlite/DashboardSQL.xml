@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="DashboardSQL">
+    <resultMap id="RegionNode" type="com.envision.qualityreport.entity.RegionNode">
+        <result column="region_name" property="regionName"/>
+        <result column="region_alias" property="regionAlias"/>
+        <result column="latitude" property="latitude"/>
+        <result column="longitude" property="longitude"/>
+        <result column="provinces" property="provinces"/>
+    </resultMap>
+
+    <select id="qryRegionList" resultMap="RegionNode" parameterType="string">
+        select region_name region_name, region_alias region_alias, latitude latitude, longitude longitude, provinces provinces
+        from DQ_REGION_INFO
+        <if test="_parameter != null and _parameter != ''">
+            where region_alias = #{alias}
+        </if>
+    </select>
+
+    <select id="qryFacTree" resultType="com.envision.qualityreport.entity.FacTreeNode" parameterType="string">
+        select
+            dq_fac_info.FAC_ALIAS as facAlias,
+            dq_fac_info.FAC_NAME as facName,
+            dq_fac_info.latitude as latitude,
+            dq_fac_info.longitude as longitude,
+            dq_fac_info.FAC_type as facType,
+            DQ_REGION_INFO.region_name as regionName,
+            DQ_REGION_INFO.region_alias as regionAlias,
+            DQ_REGION_INFO.latitude as regLatitude,
+            DQ_REGION_INFO.longitude as regLongitude,
+            DQ_REGION_INFO.provinces as provinces
+        from
+            dq_fac_info left join dq_region_info on dq_region_info.REGION_ALIAS = dq_fac_info.REGION_ALIAS
+        where
+            dq_fac_info.FAC_TYPE = 3
+        <if test="_parameter != null and _parameter != ''">
+            and dq_fac_info.region_alias = #{alias}
+        </if>
+    </select>
+
+    <select id="qryDevTree" resultType="com.envision.qualityreport.entity.DevTreeNode" parameterType="string">
+        select
+            dq_bay_info.BAY_ALIAS as devAlias,
+            dq_bay_info.BAY_NAME as devName,
+            dq_fac_info.FAC_ALIAS as facAlias,
+            dq_fac_info.FAC_NAME as facName,
+            dq_fac_info.FAC_type as facType,
+            dq_fac_info.latitude as latitude,
+            dq_fac_info.longitude as longitude,
+            DQ_REGION_INFO.region_name as regionName,
+            DQ_REGION_INFO.region_alias as regionAlias,
+            DQ_REGION_INFO.latitude as regLatitude,
+            DQ_REGION_INFO.longitude as regLongitude,
+            DQ_REGION_INFO.provinces as provinces
+        from
+            dq_bay_info left join dq_fac_info on dq_bay_info.FAC_ALIAS = dq_fac_info.FAC_ALIAS
+                        left join dq_region_info on dq_region_info.REGION_ALIAS = dq_fac_info.REGION_ALIAS
+        where
+            dq_fac_info.FAC_TYPE = 3
+        <if test="_parameter != null and _parameter != ''">
+            and dq_fac_info.region_alias = #{alias}
+        </if>
+    </select>
+
+    <select id="qryTrendData" resultType="com.envision.qualityreport.entity.ErrData" parameterType="hashmap">
+        select
+            a.occur_time as occurTime,
+            sum(a.DATA_LOSS_NUM) as dataLossNum,
+            sum(a.DATA_DEAD_NUM) as dataDeadNum,
+            sum(a.INTEGRITY_NUM) as integrityNum,
+            sum(a.KWH2_ERR_NUM) as kwh2ErrNum,
+            sum(a.APPRODUCTION_ERR_NUM) as apdErrNum,
+            sum(a.STATE_ERR_NUM) as stateErrNum,
+            sum(a.CORRECT_ERR_NUM) + sum(a.CORRECT_NUM) as correctTotal,
+            sum(a.DATA_OVER_NUM) as dataOverPercent
+        from
+            DQ_RPT_HOUR_DATA a
+        <if test="region_alias != null and region_alias != ''">
+            left join DQ_FAC_INFO b on a.fac_alias = b.fac_alias
+        </if>
+        where
+            a.OCCUR_TIME <![CDATA[ >= ]]> #{st} and a.OCCUR_TIME <![CDATA[ <= ]]> #{et}
+        <if test="region_alias != null and region_alias != ''">
+            and b.region_alias = #{region_alias}
+        </if>
+        group by a.OCCUR_TIME
+    </select>
+
+    <select id="qryRegionData" resultType="com.envision.qualityreport.entity.ErrData" parameterType="hashmap">
+        select
+            sum(a.DATA_LOSS_NUM) as dataLossNum,
+            sum(a.DATA_DEAD_NUM) as dataDeadNum,
+            sum(a.INTEGRITY_NUM) as integrityNum,
+            sum(a.KWH2_ERR_NUM) as kwh2ErrNum,
+            sum(a.APPRODUCTION_ERR_NUM) as apdErrNum,
+            sum(a.STATE_ERR_NUM) as stateErrNum,
+            sum(a.CORRECT_ERR_NUM) + sum(a.CORRECT_NUM) as correctTotal,
+            sum(a.DATA_OVER_NUM) as dataOverNum,
+            c.region_name as name,
+            c.region_alias as alias
+        from
+            DQ_RPT_HOUR_DATA a left join DQ_FAC_INFO b on a.fac_alias = b.fac_alias
+                                left join DQ_REGION_INFO c on b.region_alias = c.region_alias
+        where
+            a.OCCUR_TIME = #{occur_time}
+        group by c.region_alias
+    </select>
+
+    <select id="qryFacData" resultType="com.envision.qualityreport.entity.ErrData" parameterType="hashmap">
+        select
+            a.DATA_LOSS_NUM as dataLossNum,
+            a.DATA_DEAD_NUM as dataDeadNum,
+            a.INTEGRITY_NUM as integrityNum,
+            a.KWH2_ERR_NUM as kwh2ErrNum,
+            a.APPRODUCTION_ERR_NUM as apdErrNum,
+            a.STATE_ERR_NUM as stateErrNum,
+            a.CORRECT_ERR_NUM + a.CORRECT_NUM as correctTotal,
+            a.DATA_OVER_NUM as dataOverNum,
+            b.fac_name as name,
+            b.fac_alias as alias
+        from
+            DQ_RPT_HOUR_DATA a left join DQ_FAC_INFO b on a.fac_alias = b.fac_alias
+        where
+            a.OCCUR_TIME = #{occur_time} and b.region_alias = #{region_alias}
+    </select>
+
+    <select id="qryIndexWeight" resultType="com.envision.qualityreport.entity.IndexWeight">
+        select INDEX_NAME as indexName, weight weight, description description from DQ_INDEX_WEIGHT
+    </select>
+
+    <select id="qrySignalNum" resultType="com.envision.qualityreport.entity.SignalResp" parameterType="string">
+        select sum(YX_COLL_NUM)+sum(DD_COLL_NUM)+sum(YC_COLL_NUM) as monitorSignalNum,
+        sum(round(julianday('now')*24*60 - julianday('2021-11-16')*24*60 + 0.5, 0) * (YX_COLL_NUM + DD_COLL_NUM + YC_COLL_NUM)) as theoryCollSignalNum
+        from DQ_FAC_INFO
+        <if test="_parameter != null and _parameter != ''">
+            where region_alias = #{regionAlias}
+        </if>
+    </select>
+
+    <select id="qryDataMissNum" resultType="Long" parameterType="string">
+        select sum(a.DATA_LOSS_NUM)+sum(a.DATA_DEAD_NUM) lossDeadNum
+        from DQ_RPT_MONTH_DATA a
+        <if test="_parameter != null and _parameter != ''">
+            left join DQ_FAC_INFO b on
+            a.fac_alias = b.fac_alias
+            where b.region_alias = #{regionAlias}
+        </if>
+    </select>
+
+    <select id="qryDqTotal" resultType="com.envision.qualityreport.entity.ErrData" parameterType="hashmap">
+        select
+        sum(a.DATA_LOSS_NUM) as dataLossNum,
+        sum(a.DATA_DEAD_NUM) as dataDeadNum,
+        sum(a.INTEGRITY_NUM) as integrityNum,
+        sum(a.KWH2_ERR_NUM) as kwh2ErrNum,
+        sum(a.APPRODUCTION_ERR_NUM) as apdErrNum,
+        sum(a.STATE_ERR_NUM) as stateErrNum,
+        sum(a.CORRECT_ERR_NUM) + sum(a.CORRECT_NUM) as correctTotal,
+        sum(a.DATA_OVER_NUM) as dataOverNum
+        from
+        <choose>
+            <when test='cur_day != null and cur_day == "1"'>
+                DQ_RPT_HOUR_DATA a
+            </when>
+            <otherwise>
+                DQ_RPT_MONTH_DATA a
+            </otherwise>
+        </choose>
+        <if test="region_alias != null and region_alias != ''">
+            left join DQ_FAC_INFO b on
+            a.fac_alias = b.fac_alias
+        </if>
+        where a.occur_time  <![CDATA[ >= ]]> #{st} and a.occur_time  <![CDATA[ <= ]]> #{et}
+        <if test="region_alias != null and region_alias != ''">
+            and b.region_alias = #{region_alias}
+        </if>
+    </select>
+
+    <select id="qryNewReport" parameterType="hashmap" resultType="hashmap">
+        select ${outerQryCol},
+        printf('%.2f',totalIntegratedRate)        totalIntegratedRate,
+        case when totalIntegratedRate=0 then "-" else  printf('%.2f',totalDq) end totalDq,
+        case when totalCorrectness is null then "-" else printf('%.2f', totalCorrectness) end totalCorrectness,
+        case when totalValidity is null then "-" else printf('%.2f', totalValidity)  end   totalValidity,
+        printf('%.2f',data_loss_percent)          data_loss_percent,
+        printf('%.2f',data_dead_percent)          data_dead_percent,
+        case when totalIntegratedRate=0 then "-" else printf('%.2f', data_over_percent)  end data_over_percent,
+        case when totalIntegratedRate=0 then "-" else printf('%.2f', kwh2_err_percent)  end kwh2_err_percent,
+        case when totalIntegratedRate=0 then "-" else printf('%.2f', appproduction_err_percent)  end appproduction_err_percent,
+        case when totalIntegratedRate=0 then "-" else printf('%.2f', state_err_percent)  end state_err_percent
+        from (
+        select ${queryCol},
+        ifnull(sum(t1.INTEGRITY_NUM)/sum(t1.DATA_LOSS_NUM+t1.DATA_DEAD_NUM+t1.INTEGRITY_NUM) * 100.0, 0.0)  * #{int_w} +
+        ifnull(case when sum(t1.INTEGRITY_NUM)=0 then 0.0 else (1 - sum(t1.KWH2_ERR_NUM+t1.APPRODUCTION_ERR_NUM+t1.STATE_ERR_NUM)/sum(t1.VALID_NUM)/3) * 100.0 end, 0.0) * #{cor_w}  +
+        ifnull((1 - sum(t1.DATA_OVER_NUM)/sum(t1.INTEGRITY_NUM))*100.0, 0.0) * #{validity_w} totalDq,
+        ifnull(sum(t1.INTEGRITY_NUM)/sum(t1.DATA_LOSS_NUM+t1.DATA_DEAD_NUM+t1.INTEGRITY_NUM) * 100.0, 0.0)     totalIntegratedRate,
+        case when sum(t1.INTEGRITY_NUM) = 0 then null else (1 - sum(t1.KWH2_ERR_NUM + t1.APPRODUCTION_ERR_NUM + t1.STATE_ERR_NUM)/sum(t1.VALID_NUM) / 3) * 100.0 end totalCorrectness,
+        case when sum(t1.INTEGRITY_NUM) = 0 then null else (1 - sum(t1.DATA_OVER_NUM) / sum(t1.INTEGRITY_NUM)) * 100.0 end totalValidity,
+        ifnull(sum(t1.DATA_LOSS_NUM)/sum(t1.DATA_LOSS_NUM+t1.DATA_DEAD_NUM+t1.INTEGRITY_NUM) * 100.0, 0.0)     data_loss_percent,
+        ifnull(sum(t1.DATA_DEAD_NUM)/sum(t1.DATA_LOSS_NUM+t1.DATA_DEAD_NUM+t1.INTEGRITY_NUM) * 100.0, 0.0)     data_dead_percent,
+        ifnull(sum(t1.DATA_OVER_NUM)/sum(t1.INTEGRITY_NUM) * 100.0, 0.0)                                       data_over_percent,
+        ifnull(sum(t1.KWH2_ERR_NUM)/sum(t1.VALID_NUM) /3.0 * 100.0, 0.0)                     kwh2_err_percent,
+        ifnull(sum(t1.APPRODUCTION_ERR_NUM)/sum(t1.VALID_NUM) /3.0 * 100.0, 0.0)             appproduction_err_percent,
+        ifnull(sum(t1.STATE_ERR_NUM)/sum(t1.VALID_NUM) /3.0 * 100.0, 0.0)                    state_err_percent
+        from
+        <choose>
+            <when test='is_wtg != null and is_wtg == "true"'>
+                DQ_RPT_DEV_HOUR_DATA t1 left join DQ_BAY_INFO t2 on t1.BAY_ALIAS = t2.BAY_ALIAS
+                left join DQ_FAC_INFO t3 on t2.FAC_ALIAS = t3.FAC_ALIAS
+                left join DQ_REGION_INFO t4 on t3.region_alias = t4.region_alias
+                where t1.occur_time <![CDATA[ >= ]]> #{start_time}
+                and t1.occur_time <![CDATA[ < ]]> #{end_time}
+                <if test='alias != null and alias != ""'>
+                    and t1.bay_alias in (${alias})
+                </if>
+            </when>
+            <otherwise>
+                <choose>
+                    <when test='is_month_year != null and is_month_year == "true"'>
+                        DQ_RPT_HOUR_DATA t1
+                    </when>
+                    <otherwise>
+                        DQ_RPT_HOUR_DATA t1
+                    </otherwise>
+                </choose>
+                left join DQ_FAC_INFO t2 on t1.FAC_ALIAS = t2.FAC_ALIAS
+                left join DQ_REGION_INFO t3 on t2.region_alias = t3.region_alias
+                where t1.occur_time <![CDATA[ >= ]]> #{start_time}
+                and t1.occur_time <![CDATA[ < ]]> #{end_time}
+                and t2.fac_type = 3
+                <if test='alias != null and alias != ""'>
+                    and t1.FAC_ALIAS in (${alias})
+                </if>
+            </otherwise>
+        </choose>
+        group by ${groupCol}
+        order by ${orderCol}
+        ) table_tmp
+    </select>
+</mapper>

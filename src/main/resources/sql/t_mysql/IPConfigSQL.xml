@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="IPConfigSQL">
+    <select id="qryNodeInfo" resultType="hashmap">
+        select fac.fac_alias fac_alias, fac.fac_name fac_name, fac.fac_type fac_type,
+               fac.node_name node_name, fac.fac_uscada_ip fac_uscada_ip, group_concat(fac_s.fac_name, "|") s_fac_name
+        from FAC_INFO fac
+               left join M_TO_N mn on mn.type = 'FacInherit' and fac.fac_alias = mn.n
+               left join fac_info fac_s on fac_s.fac_alias = mn.m
+        group by fac.fac_alias
+        order by fac.fac_alias
+    </select>
+
+    <update id="updNodeInfo" parameterType="hashmap">
+        UPDATE fac_info SET node_name = #{node_name}, fac_uscada_ip = #{fac_uscada_ip} WHERE fac_alias = #{fac_alias}
+    </update>
+
+    <delete id="delNodeInfo" parameterType="string">
+        DELETE FROM fac_info where fac_type = -1 and fac_alias = #{fac_alias}
+    </delete>
+
+    <delete id="delMToN" parameterType="string">
+        DELETE FROM m_to_n where type = 'FacInherit' and n = #{fac_alias}
+    </delete>
+
+    <select id="qryFirstChildNode" resultType="string">
+        SELECT fac_alias fac_alias FROM fac_info WHERE fac_type != -1 ORDER BY fac_alias LIMIT 0,1
+    </select>
+
+    <insert id="insNodeInfo" parameterType="hashmap">
+        INSERT INTO fac_info(fac_alias, fac_name, node_name, fac_type, fac_uscada_ip) VALUES
+        (#{fac_alias}, #{fac_name}, #{node_name}, #{fac_type}, #{fac_uscada_ip})
+    </insert>
+
+    <insert id="insMToN" parameterType="hashmap">
+        INSERT INTO m_to_n(type, m, n)
+        SELECT 'FacInherit', fac_alias, #{fac_alias} FROM fac_info where fac_type != -1
+    </insert>
+
+    <select id="cntFacByIP" parameterType="hashmap" resultType="int">
+        SELECT count(1) FROM fac_info WHERE fac_uscada_ip = #{fac_uscada_ip} and fac_alias != #{fac_alias} and fac_type = #{fac_type}
+    </select>
+</mapper>

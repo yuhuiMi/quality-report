@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ehcache xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="http://ehcache.org/ehcache.xsd"
+         updateCheck="false">
+    <diskStore path="./cache"/>
+    <cache name="qualityDataCache" maxElementsInMemory="150" eternal="false"
+           timeToIdleSeconds="300" timeToLiveSeconds="600" overflowToDisk="true"
+           maxElementsOnDisk="300"/>
+    <!--如果设定内存大小, 计算比较太费时了, 效率低-->
+    <!--maxBytesLocalHeap="500M" maxBytesLocalDisk="1G"-->
+    <!--CacheManager.getInstance().getCache("qualityDataCache").getStatistics().getLocalHeapSizeInBytes()-->
+    <!--CacheManager.getInstance().getCache("qualityDataCache").get("GHYM@2019-08-15")-->
+</ehcache>

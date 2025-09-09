@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration  scan="true" scanPeriod="60 seconds" debug="false">
+    <contextName>quality-report</contextName>
+    <!--<property name="log.filePath" value="./log" />-->
+    <!-- 因为springboot项目启动时不一定在工程目录中，所以logback配置中使用“.”代表的是当前执行命令的目录，必须换一种方法获得Jar包所在目录 -->
+    <!-- 并且logback配置内部不支持直接通过spring占位符表达式获取spring属性，所以采用下面的方法 -->
+    <springProperty name="log.filePath" source="log.filePath" />
+
+    <!--输出到控制台-->
+    <springProfile name="dev">
+        <appender name="console" class="ch.qos.logback.core.ConsoleAppender">
+            <!-- <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+                 <level>ERROR</level>
+             </filter>-->
+            <encoder>
+                <!--<pattern>%magenta(%d{HH:mm:ss.SSS}) %contextName %black([%thread]) %highlight(%-5level) %logger{36} - %highlight(%msg%n)</pattern>-->
+                <pattern>%magenta(%d{HH:mm:ss.SSS}) %black([%thread]) %highlight(%-5level) %black(%logger{36}) - %highlight(%msg%n)</pattern>
+            </encoder>
+        </appender>
+        <logger name="com.envision.qualityreport" level="debug" additivity="false">
+            <appender-ref ref="console"/>
+        </logger>
+        <root level="debug">
+            <appender-ref ref="console" />
+        </root>
+    </springProfile>
+
+    <!--输出到文件-->
+    <springProfile name="prod">
+        <appender name="file" class="ch.qos.logback.core.rolling.RollingFileAppender">
+            <file>${log.filePath}/quality-report.log</file>
+            <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+                <fileNamePattern>${log.filePath}/quality-report.log.%d{yyyy-MM-dd}</fileNamePattern>
+                <maxHistory>15</maxHistory>
+                <!--<timeBasedFileNamingAndTriggeringPolicy  class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">-->
+                    <!--<maxFileSize>10MB</maxFileSize>-->
+                <!--</timeBasedFileNamingAndTriggeringPolicy>-->
+            </rollingPolicy>
+            <encoder>
+                <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n</pattern>
+                <charset>UTF-8</charset>
+            </encoder>
+        </appender>
+        <logger name="com.envision.qualityreport" level="info" additivity="false">
+            <appender-ref ref="file"/>
+        </logger>
+        <root level="warn">
+            <appender-ref ref="file" />
+        </root>
+    </springProfile>
+
+    <!-- logback为java中的包 -->
+    <!--<logger name="com.dudu.controller"/>-->
+    <!--logback.LogbackDemo：类的全路径 -->
+    <!--<logger name="com.dudu.controller.LearnController" level="WARN" additivity="false">-->
+        <!--<appender-ref ref="console"/>-->
+    <!--</logger>-->
+</configuration>

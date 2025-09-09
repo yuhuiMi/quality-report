@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="WtgDailyQualSQL">
+    <select id="qryDqComplex" parameterType="hashmap" resultType="hashmap">
+        select ${outerQryCol},
+               format(kwh2_err_percent,2)          kwh2_err_percent,
+               format(appproduction_err_percent,2) appproduction_err_percent,
+               format(state_err_percent,2)         state_err_percent,
+               format(normal_percent,2)            normal_percent,
+               format(system_err_percent,2)        system_err_percent,
+               format(device_err_percent,2)        device_err_percent
+        from (
+               select ${queryCol},
+                      avg(t1.kwh2_err_percent)          kwh2_err_percent,
+                      avg(t1.appproduction_err_percent) appproduction_err_percent,
+                      avg(t1.state_err_percent)         state_err_percent,
+                      avg(t1.normal_percent)            normal_percent,
+                      avg(t1.system_err_percent)        system_err_percent,
+                      avg(t1.device_err_percent)        device_err_percent
+               from wtg_daily_info t1
+                      inner join wtg_info t2 on t1.bay_alias = t2.wtg_alias
+               where t1.occur_time <![CDATA[ >= ]]> #{start_time}
+               and t1.occur_time <![CDATA[ <= ]]> #{end_time}
+               <if test="wtg_alias != null and wtg_alias != ''">
+                   and t1.bay_alias in (${wtg_alias})
+               </if>
+               group by ${groupCol}
+               order by ${orderCol}
+             ) table_tmp
+    </select>
+
+    <select id="qryWtgModelCompa" parameterType="hashmap" resultType="hashmap">
+        select  t2.wtg_model_name wtg_model_name,
+                t2.wtg_manufacturer wtg_manufacturer,
+                count(distinct t2.wtg_alias) wtg_num,
+                avg(t1.normal_percent) normal_percent_n,
+                format(avg(t1.normal_percent), 2) normal_percent
+        from wtg_daily_info t1
+              inner join wtg_info t2 on t1.bay_alias = t2.wtg_alias
+        where t1.occur_time <![CDATA[ >= ]]> #{start_time}
+        and t1.occur_time <![CDATA[ <= ]]> #{end_time}
+        <if test="wtg_alias != null and wtg_alias != ''">
+            and t1.bay_alias in (${wtg_alias})
+        </if>
+        group by wtg_model_name
+        order by normal_percent_n desc
+    </select>
+
+    <select id="qryWtgManuCompa" parameterType="hashmap" resultType="hashmap">
+        select  t2.wtg_manufacturer wtg_manufacturer,
+                count(distinct t2.wtg_alias) wtg_num,
+                avg(t1.normal_percent) normal_percent_n,
+                format(avg(t1.normal_percent),2) normal_percent,
+                #{start_time} start_time,
+                #{end_time} end_time
+        from wtg_daily_info t1
+              inner join wtg_info t2 on t1.bay_alias = t2.wtg_alias
+        where t1.occur_time <![CDATA[ >= ]]> #{start_time}
+        and t1.occur_time <![CDATA[ <= ]]> #{end_time}
+        <if test="wtg_alias != null and wtg_alias != ''">
+            and t1.bay_alias in (${wtg_alias})
+        </if>
+        group by wtg_manufacturer
+        order by normal_percent_n desc
+    </select>
+
+    <select id="qryFacCompa" parameterType="hashmap" resultType="hashmap">
+        select  t2.fac_alias fac_alias,
+                t2.fac_name fac_name,
+                count(distinct t2.wtg_alias) wtg_num,
+                avg(t1.normal_percent) normal_percent_n,
+                format(avg(t1.normal_percent), 2) normal_percent
+        from wtg_daily_info t1
+              inner join wtg_info t2 on t1.bay_alias = t2.wtg_alias
+        where t1.occur_time <![CDATA[ >= ]]> #{start_time}
+        and t1.occur_time <![CDATA[ <= ]]> #{end_time}
+        <if test="wtg_alias != null and wtg_alias != ''">
+            and t1.bay_alias in (${wtg_alias})
+        </if>
+        group by fac_alias
+        order by normal_percent_n desc
+    </select>
+
+    <select id="qryFacManuCompa" parameterType="hashmap" resultType="hashmap">
+        select  t2.fac_alias fac_alias,
+                t2.wtg_manufacturer wtg_manufacturer,
+                avg(t1.normal_percent) normal_percent_n,
+                format(avg(t1.normal_percent), 2) normal_percent
+        from wtg_daily_info t1
+              inner join wtg_info t2 on t1.bay_alias = t2.wtg_alias
+        where t1.occur_time <![CDATA[ >= ]]> #{start_time}
+        and t1.occur_time <![CDATA[ <= ]]> #{end_time}
+        <if test="wtg_alias != null and wtg_alias != ''">
+            and t1.bay_alias in (${wtg_alias})
+        </if>
+        group by t2.fac_alias, t2.wtg_manufacturer
+        order by t2.fac_alias, normal_percent_n desc
+    </select>
+</mapper>

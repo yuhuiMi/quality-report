@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="FaultDealSQL">
+    <select id="qryQuestionReason" parameterType="hashmap" resultType="hashmap">
+        select ForCount.*
+        from (
+                select wtg.WTG_ALIAS            wtg_alias,
+                   wtg.WTG_NAME             wtg_name,
+                   case
+                     when wtg.WTG_ALIAS is not null then wtg.FAC_ALIAS
+                     else fac.FAC_ALIAS end fac_alias,
+                   case
+                     when wtg.WTG_ALIAS is not null then wtg.FAC_NAME
+                     else fac.FAC_NAME end  fac_name,
+                   fault.FC_DESC            fc_desc,
+                   case
+                     when wtg.WTG_ALIAS is not null then wtg.WTG_NAME
+                     else fac.FAC_NAME end device_name,
+                   t.*
+                from (
+                       select id             question_id,
+                              ERR_TASK_ID    err_task_id,
+                              ERR_TASK_ID || '_' || id
+                                             err_question_id,
+                              ERR_TIME_START start_time,
+                              ERR_TIME_END   end_time,
+                              DEVICE_ALIAS   device_alias,
+                              FC_ID          fc_id,
+                              SOLUTION_ID    solution_id,
+                              ERR_TYPE       err_type,
+                              case ERR_TYPE
+                                when 'SystemErr' then '系统异常'
+                                when 'DeviceErr' then '设备异常'
+                                when 'StateErr' then '风机状态异常'
+                                when 'Kwh2Err' then '电量表读数跳变异常'
+                                when 'AppProductionErr' then '电量总电度异常'
+                                else ERR_TYPE
+                                end          err_type_cn,
+                              FAULT_NODE     fault_node,
+                              case FAULT_NODE
+                                when 'CENTER' then '集控'
+                                when 'STATION' then '站端'
+                                else FAULT_NODE
+                                end          fault_node_cn
+                       from QUESTION_REASON_INFO
+                       where ERR_TIME_START <![CDATA[ >= ]]> #{start_time}
+                         and ERR_TIME_START <![CDATA[ < ]]> date(#{end_time}, '+1 day')
+                         <if test="wtg_alias != null and wtg_alias != ''">
+                             and (DEVICE_ALIAS in (${wtg_alias}) or DEVICE_ALIAS in (${fac_alias}))
+                         </if>
+                         <if test="err_type != null and err_type != ''">
+                             and ERR_TYPE = #{err_type}
+                         </if>
+                       order by ERR_TIME_START
+                     ) t
+                       left join FAULT_CODE_CONFIG fault on fault.fc_id = t.fc_id
+                       left join WTG_INFO wtg on t.device_alias = wtg.WTG_ALIAS
+                       left join (select distinct FAC_ALIAS, FAC_NAME from WTG_INFO) fac on t.device_alias = fac.FAC_ALIAS
+                where 1=1
+                <if test="err_question_id != null and err_question_id != ''">
+                    and err_question_id like '%' || #{err_question_id} || '%'
+                </if>
+                <if test="device_name != null and device_name != ''">
+                    and device_name like '%' || #{device_name} || '%'
+                </if>
+                <if test="soluted_flag != null and soluted_flag == '1'.toString()">
+                    and solution_id is not null
+                </if>
+                <if test="soluted_flag != null and soluted_flag == '0'.toString()">
+                    and solution_id is null
+                </if>
+                <if test="order_col != null and order_col != ''">
+                    order by ${order_col}
+                </if>
+            ) ForCount
+    </select>
+
+    <select id="cntQuestionSoluted" parameterType="hashmap" resultType="hashmap">
+        select count(1) soluted_count
+        from QUESTION_REASON_INFO
+        where ERR_TIME_START <![CDATA[ >= ]]> #{start_time}
+         and ERR_TIME_START <![CDATA[ < ]]> date(#{end_time}, '+1 day')
+         <if test="wtg_alias != null and wtg_alias != ''">
+             and (DEVICE_ALIAS in (${wtg_alias}) or DEVICE_ALIAS in (${fac_alias}))
+         </if>
+         and SOLUTION_ID is not null
+    </select>
+
+    <select id="qryQuestionDetail" parameterType="long" resultType="hashmap">
+        <!--SELECT <choose>-->
+                  <!--<when test="saveType != null and saveType != ''">-->
+                    <!--ERR_TEXT question_detail-->
+                  <!--</when>-->
+                  <!--<otherwise>-->
+                    <!--case-->
+                      <!--when length(ERR_TEXT) <![CDATA[ > ]]> 250 then substr(ERR_TEXT, 1, 250) || '...'-->
+                      <!--else ERR_TEXT end question_detail-->
+                  <!--</otherwise>-->
+               <!--</choose>-->
+        <!--from QUESTION_REASON_INFO-->
+        <!--where ID = #{questionId}-->
+        SELECT ERR_TEXT question_detail
+        from QUESTION_REASON_INFO
+        where ID = #{questionId}
+    </select>
+
+    <select id="qryQuestionSolution" parameterType="long" resultType="hashmap">
+        select SOLUTION_DESC solution_desc from SOLUTION_INFO where SOLUTION_ID = #{solutionId}
+    </select>
+
+    <select id="qryFaultCode" resultType="hashmap">
+        select FC_ID fc_id, FC_DESC fc_desc from FAULT_CODE_CONFIG
+    </select>
+
+    <select id="qryQuestionExSolution" parameterType="hashmap" resultType="hashmap">
+        select SOLUTION_ID solution_id, SOLUTION_DESC solution_desc, HIT_NUM hit_num, CREATOR_NAME creator_name, strftime('%Y-%m-%d %H:%M:%S', CREATE_TIME) create_time
+        from SOLUTION_INFO
+        where ERR_TYPE = #{err_type}
+          and FC_ID = #{fc_id}
+          and VALID_TAG = 1
+        order by HIT_NUM desc, CREATE_TIME desc
+    </select>
+
+    <insert id="insQuestionSolution" parameterType="hashmap" useGeneratedKeys="true" keyProperty="solution_id" keyColumn="SOLUTION_ID">
+        insert into SOLUTION_INFO(err_type, fc_id, solution_desc, hit_num, create_time, creator_name)
+        VALUES (#{err_type}, #{fc_id}, #{solution_desc}, 0, datetime('now', 'localtime'), #{creator_name})
+    </insert>
+
+    <update id="updSolutionHitAdd" parameterType="hashmap">
+        update SOLUTION_INFO set HIT_NUM = HIT_NUM + 1 where SOLUTION_ID = #{solution_id}
+    </update>
+
+    <update id="updQuestionInfo" parameterType="hashmap">
+        update QUESTION_REASON_INFO
+        set ERR_TYPE = #{err_type}, FAULT_NODE = #{fault_node}, FC_ID = #{fc_id}, SOLUTION_ID = #{solution_id}
+        where ID = #{question_id}
+    </update>
+
+    <select id="qryMaxHitNum" resultType="long">
+        select max(HIT_NUM) from SOLUTION_INFO
+    </select>
+
+    <update id="updNarrowHitNum">
+        update SOLUTION_INFO set HIT_NUM = round(HIT_NUM/2.0)
+    </update>
+
+    <update id="updQuestionUnsolved" parameterType="long">
+        update QUESTION_REASON_INFO
+        set SOLUTION_ID = NULL
+        where ID = #{question_id} and SOLUTION_ID is not null
+    </update>
+
+    <select id="qryQuestionLog" parameterType="long" resultType="hashmap">
+        select q.FAULT_NODE     fault_node,
+               q.ERR_TYPE       err_type,
+               q.ERR_TIME_START start_time,
+               q.ERR_TIME_END   end_time,
+               e.ERR_FILE_PATH  err_file_path
+        from QUESTION_REASON_INFO q
+               left join ERR_TASK_INFO e on q.ERR_TASK_ID = e.ERR_ID
+        where q.ID = #{question_id}
+    </select>
+</mapper>

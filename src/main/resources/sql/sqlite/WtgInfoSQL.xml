@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="WtgInfoSQL">
+
+    <delete id="delWtg" parameterType="list">
+        DELETE FROM wtg_info
+        <if test="list != null and list.size > 0">
+            WHERE wtg_alias not in
+            <foreach collection="list" item="item" separator="," open="(" close=")">
+                #{item.wtg_alias}
+            </foreach>
+        </if>
+    </delete>
+
+    <update id="insOrUpdWtg" parameterType="list">
+        INSERT INTO wtg_info(wtg_alias, wtg_name, fac_alias, fac_name, wtg_model_name, wtg_manufacturer) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.wtg_alias}, #{item.wtg_name}, #{item.fac_alias}, #{item.fac_name}, #{item.wtg_model_name}, #{item.wtg_manufacturer})
+        </foreach>
+        on conflict(wtg_alias) do update set wtg_name = excluded.wtg_name,
+                                            fac_alias = excluded.fac_alias,
+                                            fac_name = excluded.fac_name,
+                                            wtg_model_name = excluded.wtg_model_name,
+                                            wtg_manufacturer = excluded.wtg_manufacturer
+    </update>
+
+    <select id="qryAllWtgNFacAlias" resultType="hashmap">
+        SELECT wtg_alias wtg_alias, wtg_name wtg_name, fac_alias fac_alias, fac_name fac_name FROM wtg_info order by wtg_name
+    </select>
+
+    <delete id="delFac" parameterType="list">
+        DELETE FROM fac_info WHERE fac_type != -1
+        <if test="list != null and list.size > 0">
+            AND fac_alias not in
+            <foreach collection="list" item="item" separator="," open="(" close=")">
+                #{item.fac_alias}
+            </foreach>
+        </if>
+    </delete>
+
+    <update id="insOrUpdFac" parameterType="list">
+        INSERT INTO fac_info(fac_alias, fac_name, node_name, fac_type, tz_offset) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.fac_alias}, #{item.fac_name}, #{item.fac_name}, #{item.fac_type}, #{item.tz_offset})
+        </foreach>
+        on conflict(fac_alias) do update set fac_name = excluded.fac_name,
+                                            fac_type = excluded.fac_type,
+                                            tz_offset = excluded.tz_offset
+    </update>
+
+    <select id="cntVirtualFac" resultType="int">
+        select count(1) from fac_info where fac_type = -1
+    </select>
+
+    <delete id="delFacInherit" parameterType="list">
+        DELETE FROM m_to_n WHERE type = 'FacInherit'
+        <if test="list != null and list.size > 0">
+            AND m not in
+            <foreach collection="list" item="item" separator="," open="(" close=")">
+                #{item.fac_alias}
+            </foreach>
+        </if>
+    </delete>
+
+    <update id="insFacInherit" parameterType="hashmap">
+        INSERT INTO m_to_n(type, m, n) values
+        <foreach collection="m_fac_list" item="item" separator=",">
+            ("FacInherit", #{item.fac_alias}, #{n_fac_alias})
+        </foreach>
+    </update>
+
+    <insert id="insFacInherit2" parameterType="hashmap">
+        INSERT INTO m_to_n(type, m, n)
+        SELECT 'FacInherit', fac_s.fac_alias, fac_p.fac_alias
+        from fac_info fac_s
+                    inner join fac_info fac_p on fac_s.fac_type != -1 and fac_p.fac_type = -1
+        on conflict (type, m, n) do nothing
+    </insert>
+
+    <delete id="delBay" parameterType="list">
+        DELETE FROM bay_info
+        <if test="list != null and list.size > 0">
+            WHERE bay_alias not in
+            <foreach collection="list" item="item" separator="," open="(" close=")">
+                #{item.bay_alias}
+            </foreach>
+        </if>
+    </delete>
+
+    <update id="insOrUpdBay" parameterType="list">
+        INSERT INTO bay_info(bay_alias, bay_name, bay_type, fac_alias) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.bay_alias}, #{item.bay_name}, #{item.bay_type}, #{item.fac_alias})
+        </foreach>
+        on conflict(bay_alias) do update set bay_name = excluded.bay_name,
+                                            bay_type = excluded.bay_type
+    </update>
+
+    <select id="qryStationFacAlias" resultType="hashmap">
+        SELECT fac_alias fac_alias from fac_info where fac_type != -1
+    </select>
+
+    <update id="insYcPage" parameterType="list">
+        INSERT INTO yc_define(yc_alias, yc_name) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.yc_alias}, #{item.yc_name})
+        </foreach>
+        on conflict(yc_alias) do update set yc_name = excluded.yc_name
+    </update>
+
+    <update id="insYxPage" parameterType="list">
+        INSERT INTO yx_define(yx_alias, yx_name) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.yx_alias}, #{item.yx_name})
+        </foreach>
+        on conflict(yx_alias) do update set yx_name = excluded.yx_name
+    </update>
+
+    <update id="insDdPage" parameterType="list">
+        INSERT INTO dd_define(kwh_alias, kwh_name) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.kwh_alias}, #{item.kwh_name})
+        </foreach>
+        on conflict(kwh_alias) do update set kwh_name = excluded.kwh_name
+    </update>
+</mapper>

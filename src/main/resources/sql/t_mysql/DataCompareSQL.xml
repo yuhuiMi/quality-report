@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="DataCompareSQL">
+    <select id="qryBayInfoTree" resultType="hashmap">
+        select bay.bay_alias bay_alias, bay.bay_name bay_name, bay.fac_alias fac_alias, fac.fac_name fac_name, fac.fac_type fac_type
+        from BAY_INFO bay
+                    left join FAC_INFO fac on bay.fac_alias = fac.fac_alias
+        order by bay.bay_alias
+    </select>
+
+    <select id="qryYcByBayAlias" resultType="hashmap" parameterType="string">
+        select yc_alias point_alias, yc_name point_name from yc_define where yc_alias like CONCAT(#{bay_alias},'.%') order by yc_alias
+    </select>
+
+    <select id="qryYxByBayAlias" resultType="hashmap" parameterType="string">
+        select yx_alias point_alias, yx_name point_name from yx_define where yx_alias like CONCAT(#{bay_alias},'.%') order by yx_alias
+    </select>
+
+    <select id="qryDdByBayAlias" resultType="hashmap" parameterType="string">
+        select kwh_alias point_alias, kwh_name point_name from dd_define where kwh_alias like CONCAT(#{bay_alias},'.%') order by kwh_alias
+    </select>
+
+    <select id="qryTzOffsetByBayFac" resultType="Double" parameterType="string">
+        select tz_offset from fac_info where fac_alias = #{facAlias}
+    </select>
+
+    <select id="qryNodesByFac" parameterType="string" resultType="java.util.concurrent.ConcurrentHashMap">
+        select node_name node_name, case when fac_uscada_ip is null then '' else fac_uscada_ip end fac_uscada_ip, 1 is_center
+        from fac_info inner join m_to_n on type = "FacInherit" and m = #{facAlias} and fac_alias = n
+        union all
+        select node_name node_name, case when fac_uscada_ip is null then '' else fac_uscada_ip end fac_uscada_ip, 0 is_center
+        from fac_info
+        where fac_alias = #{facAlias}
+    </select>
+
+    <select id="qryConfigInfo" resultType="hashmap">
+        select config_key config_key, config_name config_name, order_num order_num from point_config_info
+    </select>
+
+    <select id="qryIsYx" resultType="int" parameterType="string">
+        select count(1) from yx_define where yx_alias = #{pointAlias}
+    </select>
+</mapper>
